@@ -193,17 +193,22 @@ var PAGOS = {
 var PEDIDOS_URL = "https://api.web3forms.com/submit";
 var PEDIDOS_EXTRA = { access_key: "558ee174-29ef-4387-8ad3-a7a8138e447f" }; // datos fijos que pida tu servicio, p. ej. { access_key: "TU_CLAVE" }
 
-function avisarPedido(pedido, ref) {
-  if (!PEDIDOS_URL) return;
-  var lineas = P.filter(function (p) {
+// Devuelve una línea de texto por cada producto del carrito
+function listaProductos() {
+  return P.filter(function (p) {
     return cart[p.id];
   }).map(function (p) {
     return cart[p.id] + " x " + p.n + " (Nº " + pad(p.id) + ") - " + eur(p.p);
   });
+}
+
+function avisarPedido(pedido, ref) {
+  if (!PEDIDOS_URL) return;
+  var lineas = listaProductos();
   var c = pedido.cliente;
   var datos = Object.assign({}, PEDIDOS_EXTRA, {
     subject: "Nuevo pedido " + ref,
-    from_name: "ÉLITE Tienda",
+    from_name: "Maison Varano",
     referencia: ref,
     metodo_de_pago: pedido.metodo,
     productos: lineas.join("\n"),
@@ -221,6 +226,37 @@ function avisarPedido(pedido, ref) {
     body: JSON.stringify(datos),
   }).catch(function (err) {
     console.error("No se pudo enviar el aviso del pedido:", err);
+  });
+}
+
+// ===== CONFIRMACIÓN POR EMAIL PARA EL CLIENTE (EmailJS) =====
+// Rellena los tres datos de tu cuenta de EmailJS. Si alguno está vacío, no se envía nada.
+var EMAILJS_SERVICE = ""; // Service ID
+var EMAILJS_TEMPLATE = ""; // Template ID
+var EMAILJS_KEY = ""; // Public Key
+
+function avisarCliente(pedido, ref) {
+  if (!EMAILJS_SERVICE || !EMAILJS_TEMPLATE || !EMAILJS_KEY) return;
+  var c = pedido.cliente;
+  fetch("https://api.emailjs.com/api/v1.0/email/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      service_id: EMAILJS_SERVICE,
+      template_id: EMAILJS_TEMPLATE,
+      user_id: EMAILJS_KEY,
+      template_params: {
+        to_email: c.email,
+        to_name: c.nombre,
+        referencia: ref,
+        productos: listaProductos().join("\n"),
+        total: eur(pedido.total),
+        metodo_de_pago: pedido.metodo,
+        direccion: c.direccion + ", " + c.cp + " " + c.ciudad,
+      },
+    }),
+  }).catch(function (err) {
+    console.error("No se pudo enviar la confirmación al cliente:", err);
   });
 }
 
@@ -367,6 +403,7 @@ $("coBox").onsubmit = function (e) {
   PAGOS[pedido.metodo](pedido)
     .then(function (r) {
       avisarPedido(pedido, r.ref); // te llega el pedido por email
+      avisarCliente(pedido, r.ref); // confirmación al cliente
       $("coRef").textContent = r.ref;
       $("coBox").classList.add("done");
       cart = {};
