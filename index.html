@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>ÉLITE · Maison de moda</title>
+    <meta
+      name="claude:search"
+      content="Boutique online de moda de lujo con ropa, calzado y complementos en ediciones limitadas. Se puede filtrar, ordenar por precio, guardar favoritos y comprar con un carrito lateral con barra de envío gratuito. Estética editorial oscura con detalles dorados, similar a una maison de alta costura."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- BARRA SUPERIOR -->
+    <div class="top">Envío gratuito desde 150 € · Devoluciones en 30 días</div>
+    <!-- CABECERA -->
+    <header>
+      <nav><a href="#coleccion">Colección</a><a href="#maison">Maison</a></nav>
+      <div class="logo">ÉLITE</div>
+      <button class="bag" id="open">Bolsa (<span id="n">0</span>)</button>
+    </header>
+    <!-- PORTADA -->
+    <section class="hero">
+      <div class="eyebrow">Colección Invierno 2026</div>
+      <h1>El lujo de<br /><em>vestir con intención</em></h1>
+      <p>Piezas atemporales en ediciones limitadas, confeccionadas con los mejores materiales.</p>
+      <a class="cta" href="#coleccion">Descubrir la colección</a>
+    </section>
+    <!-- VALORES -->
+    <div class="values">
+      <span>Ediciones numeradas</span><span>Materiales nobles</span><span>Embalaje de regalo</span
+      ><span>Atención personalizada</span>
+    </div>
+    <!-- COLECCIÓN (los productos se generan desde script.js) -->
+    <section class="sec" id="coleccion">
+      <h2>La colección</h2>
+      <p class="sub">Doce piezas. Ni una más.</p>
+      <div class="bar">
+        <div class="fl" id="fl"></div>
+        <select id="sort" aria-label="Ordenar">
+          <option value="0">Destacados</option>
+          <option value="1">Precio: de menor a mayor</option>
+          <option value="2">Precio: de mayor a menor</option>
+        </select>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+    <!-- LA MAISON -->
+    <section class="story" id="maison">
+      <div class="blk">É</div>
+      <div>
+        <div class="eyebrow">La maison</div>
+        <h2>Menos prendas, mejor hechas</h2>
+        <p>
+          Cada diseño se produce en series cortas y numeradas. Trabajamos con talleres familiares y
+          tejidos certificados para que cada pieza dure décadas, no temporadas.
+        </p>
+      </div>
+    </section>
+    <!-- SUSCRIPCIÓN -->
+    <section class="news">
+      <h2>Acceso privado</h2>
+      <p style="color: var(--mut); margin: 0">Recibe antes que nadie las nuevas ediciones.</p>
+      <form id="nf">
+        <input
+          type="email"
+          placeholder="Tu correo electrónico"
+          aria-label="Correo"
+          required
+        /><button class="cta" type="submit">Suscribirme</button>
+      </form>
+      <p id="nm" style="color: var(--gold); min-height: 22px"></p>
+    </section>
+    <!-- PIE DE PÁGINA -->
+    <footer>© 2026 ÉLITE MAISON · TODOS LOS DERECHOS RESERVADOS</footer>
+    <!-- BOLSA LATERAL (CARRITO) -->
+    <div id="veil"></div>
+    <aside id="drawer">
+      <h2>Tu bolsa</h2>
+      <div class="ship">
+        <span id="st"></span>
+        <div class="trk"><i id="tk"></i></div>
+      </div>
+      <div id="items"></div>
+      <div class="tot"><span>Total</span><span id="tot">0 €</span></div>
+      <button class="pay" id="pay">Finalizar compra</button>
+      <p id="msg"></p>
+      <button class="x" id="close">Seguir explorando</button>
+    </aside>
+    <!-- CHECKOUT: DATOS DEL CLIENTE Y MÉTODO DE PAGO -->
+    <div id="checkout" class="modal">
+      <form class="modal-box" id="coBox" novalidate>
+        <button type="button" class="co-x" id="coClose">Cerrar ✕</button>
+
+        <div id="coBody">
+          <h2>Finalizar compra</h2>
+
+          <h3>1. Tus datos</h3>
+          <div class="fields">
+            <input
+              id="coNombre"
+              class="full"
+              placeholder="Nombre y apellidos"
+              aria-label="Nombre y apellidos"
+              autocomplete="name"
+            />
+            <input
+              id="coEmail"
+              type="email"
+              placeholder="Correo electrónico"
+              aria-label="Correo electrónico"
+              autocomplete="email"
+            />
+            <input
+              id="coTel"
+              type="tel"
+              placeholder="Móvil (9 dígitos)"
+              aria-label="Teléfono móvil"
+              autocomplete="tel"
+            />
+            <input
+              id="coDir"
+              class="full"
+              placeholder="Dirección de envío"
+              aria-label="Dirección de envío"
+              autocomplete="street-address"
+            />
+            <input
+              id="coCiudad"
+              placeholder="Ciudad"
+              aria-label="Ciudad"
+              autocomplete="address-level2"
+            />
+            <input
+              id="coCP"
+              placeholder="Código postal"
+              aria-label="Código postal"
+              autocomplete="postal-code"
+              inputmode="numeric"
+            />
+          </div>
+
+          <h3>2. Método de pago</h3>
+          <div class="methods">
+            <label class="method">
+              <input type="radio" name="metodo" value="tarjeta" checked />
+              <span>Tarjeta<small>Visa · Mastercard</small></span>
+            </label>
+            <label class="method">
+              <input type="radio" name="metodo" value="paypal" />
+              <span>PayPal<small>Cuenta PayPal</small></span>
+            </label>
+            <label class="method">
+              <input type="radio" name="metodo" value="bizum" />
+              <span>Bizum<small>Desde tu móvil</small></span>
+            </label>
+          </div>
+
+          <!-- Panel TARJETA: aquí se montan los campos seguros de la pasarela -->
+          <div class="panel on" id="panel-tarjeta">
+            <p>Pago seguro con tarjeta de crédito o débito.</p>
+            <div id="card-element" class="slot">
+              Aquí se cargan los campos seguros de tu pasarela (Stripe, Redsys…).
+            </div>
+          </div>
+          <!-- Panel PAYPAL: aquí se renderiza el botón oficial de PayPal -->
+          <div class="panel" id="panel-paypal">
+            <p>Completarás el pago de forma segura en PayPal.</p>
+            <div id="paypal-button" class="slot">Aquí se carga el botón oficial de PayPal.</div>
+          </div>
+          <!-- Panel BIZUM -->
+          <div class="panel" id="panel-bizum">
+            <p>
+              Recibirás una solicitud de pago en tu app de Bizum. Usa el móvil asociado a tu Bizum.
+            </p>
+          </div>
+
+          <h3>3. Resumen</h3>
+          <div class="resumen">
+            <div><span>Subtotal</span><span id="coSub"></span></div>
+            <div><span>Envío</span><span id="coEnv"></span></div>
+            <div class="tot2"><span>Total</span><span id="coTot"></span></div>
+          </div>
+
+          <label class="legal">
+            <input type="checkbox" id="coLegal" />
+            Acepto los <a href="#">términos de compra</a> y la
+            <a href="#">política de privacidad</a>.
+          </label>
+
+          <button class="pay" id="coPay" type="submit">Pagar</button>
+          <p id="coMsg" role="status"></p>
+        </div>
+
+        <!-- Pantalla de confirmación -->
+        <div class="co-ok">
+          <h2>¡Gracias por tu pedido!</h2>
+          <p>Hemos recibido tu compra. Referencia: <strong id="coRef"></strong></p>
+          <button type="button" class="pay" id="coDone">Volver a la tienda</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- LÓGICA DE LA TIENDA -->
+    <script src="script.js"></script>
+  </body>
+</html>
