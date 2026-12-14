@@ -129,6 +129,160 @@ function show(on) {
   $("veil").classList.toggle("on", on);
 }
 
+// ===== PAGOS =====
+// MODO_DEMO = true  -> simula el pago (no cobra nada).
+// Cuando conectes tu pasarela real, pon MODO_DEMO = false y completa cada función de PAGOS.
+// IMPORTANTE: el precio final SIEMPRE debe calcularse en tu servidor; nunca confíes en el total
+// que envía el navegador, y nunca guardes ni manejes números de tarjeta tú mismo.
+var MODO_DEMO = true;
+var ENVIO = 4.95; // gastos de envío si el subtotal es menor que FREE
+
+function subtotal() {
+  var t = 0;
+  P.forEach(function (p) {
+    t += (cart[p.id] || 0) * p.p;
+  });
+  return t;
+}
+function envio() {
+  var s = subtotal();
+  return s === 0 || s >= FREE ? 0 : ENVIO;
+}
+
+// Simula un pago correcto (solo para pruebas)
+function simularPago() {
+  return new Promise(function (resolver) {
+    setTimeout(function () {
+      resolver({ ok: true, ref: "DEMO-" + Date.now() });
+    }, 1200);
+  });
+}
+
+// Cada método recibe el "pedido" y debe devolver una Promise con { ok: true, ref: "..." }
+var PAGOS = {
+  // ---- TARJETA (ej.: Stripe o Redsys) ----
+  tarjeta: function (pedido) {
+    if (MODO_DEMO) return simularPago();
+    // 1) Tu servidor crea el pago:  fetch("/api/crear-pago", { method: "POST", body: JSON.stringify(pedido) })
+    // 2) Confirma con los campos seguros montados en #card-element, p. ej. con Stripe:
+    //    stripe.confirmCardPayment(clientSecret, { payment_method: { card: cardElement } })
+    return Promise.reject(new Error("Pasarela de tarjeta sin configurar."));
+  },
+
+  // ---- PAYPAL ----
+  paypal: function (pedido) {
+    if (MODO_DEMO) return simularPago();
+    // Con el SDK oficial de PayPal se pinta su botón en #paypal-button:
+    //    paypal.Buttons({ createOrder: ..., onApprove: ... }).render("#paypal-button")
+    // Normalmente el botón de PayPal sustituye al botón "Pagar" de este formulario.
+    return Promise.reject(new Error("PayPal sin configurar."));
+  },
+
+  // ---- BIZUM (a través de una pasarela que lo ofrezca, ej.: Redsys o Monei) ----
+  bizum: function (pedido) {
+    if (MODO_DEMO) return simularPago();
+    // Lo habitual: tu servidor inicia el pago y devuelve una URL; rediriges al cliente:
+    //    fetch("/api/bizum/iniciar", ...).then(r => r.json()).then(d => (window.location = d.url))
+    return Promise.reject(new Error("Bizum sin configurar."));
+  },
+};
+
+// ===== AVISO DE PEDIDO PARA TI =====
+// Pega aquí la URL de un servicio de formularios (Formspree, Web3Forms...) y te llegará
+// un email con cada pedido: qué comprar, a quién y a dónde enviarlo. Vacío = desactivado.
+var PEDIDOS_URL = "https://api.web3forms.com/submit";
+var PEDIDOS_EXTRA = { access_key: "558ee174-29ef-4387-8ad3-a7a8138e447f" }; // datos fijos que pida tu servicio, p. ej. { access_key: "TU_CLAVE" }
+
+function avisarPedido(pedido, ref) {
+  if (!PEDIDOS_URL) return;
+  var lineas = P.filter(function (p) {
+    return cart[p.id];
+  }).map(function (p) {
+    return cart[p.id] + " x " + p.n + " (Nº " + pad(p.id) + ") - " + eur(p.p);
+  });
+  var c = pedido.cliente;
+  var datos = Object.assign({}, PEDIDOS_EXTRA, {
+    subject: "Nuevo pedido " + ref,
+    from_name: "ÉLITE Tienda",
+    referencia: ref,
+    metodo_de_pago: pedido.metodo,
+    productos: lineas.join("\n"),
+    subtotal: eur(pedido.subtotal),
+    envio: eur(pedido.envio),
+    total: eur(pedido.total),
+    name: c.nombre,
+    email: c.email,
+    telefono: c.tel,
+    direccion: c.direccion + ", " + c.cp + " " + c.ciudad,
+  });
+  fetch(PEDIDOS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(datos),
+  }).catch(function (err) {
+    console.error("No se pudo enviar el aviso del pedido:", err);
+  });
+}
+
+// ===== CHECKOUT =====
+var NOMBRES_METODO = { tarjeta: "tarjeta", paypal: "PayPal", bizum: "Bizum" };
+
+function metodoActual() {
+  return document.querySelector('input[name="metodo"]:checked').value;
+}
+
+// Muestra el panel del método elegido y actualiza el texto del botón
+function elegirMetodo() {
+  var m = metodoActual();
+  ["tarjeta", "paypal", "bizum"].forEach(function (k) {
+    $("panel-" + k).classList.toggle("on", k === m);
+  });
+  $("coPay").textContent = "Pagar " + eur(subtotal() + envio()) + " con " + NOMBRES_METODO[m];
+}
+
+function abrirCheckout() {
+  if (!Object.keys(cart).length) {
+    $("msg").textContent = "Añade alguna pieza primero.";
+    return;
+  }
+  var s = subtotal(),
+    e = envio();
+  $("coBox").classList.remove("done");
+  $("coMsg").textContent = "";
+  $("coSub").textContent = eur(s);
+  $("coEnv").textContent = e ? eur(e) : "Gratis";
+  $("coTot").textContent = eur(s + e);
+  elegirMetodo();
+  $("checkout").classList.add("on");
+}
+function cerrarCheckout() {
+  $("checkout").classList.remove("on");
+}
+
+// Lee los datos del formulario
+function leerDatos() {
+  return {
+    nombre: $("coNombre").value.trim(),
+    email: $("coEmail").value.trim(),
+    tel: $("coTel").value.replace(/\s/g, ""),
+    direccion: $("coDir").value.trim(),
+    ciudad: $("coCiudad").value.trim(),
+    cp: $("coCP").value.trim(),
+  };
+}
+
+// Devuelve un texto de error, o "" si todo está bien
+function validar(d) {
+  if (d.nombre.length < 3) return "Escribe tu nombre completo.";
+  if (!/^\S+@\S+\.\S+$/.test(d.email)) return "Revisa tu correo electrónico.";
+  if (!/^[67]\d{8}$/.test(d.tel)) return "Introduce un móvil español válido (9 dígitos).";
+  if (d.direccion.length < 5) return "Escribe tu dirección de envío.";
+  if (d.ciudad.length < 2) return "Escribe tu ciudad.";
+  if (!/^\d{5}$/.test(d.cp)) return "El código postal debe tener 5 dígitos.";
+  if (!$("coLegal").checked) return "Debes aceptar los términos de compra.";
+  return "";
+}
+
 // ===== EVENTOS =====
 $("fl").onclick = function (e) {
   var c = e.target.getAttribute("data-c");
@@ -175,14 +329,56 @@ $("close").onclick = function () {
 $("veil").onclick = function () {
   show(false);
 };
-$("pay").onclick = function () {
-  if (!Object.keys(cart).length) {
-    $("msg").textContent = "Añade alguna pieza primero.";
+$("pay").onclick = abrirCheckout;
+$("coClose").onclick = cerrarCheckout;
+$("coDone").onclick = cerrarCheckout;
+$("checkout").onclick = function (e) {
+  if (e.target === this) cerrarCheckout();
+};
+document.onkeydown = function (e) {
+  if (e.key === "Escape") {
+    cerrarCheckout();
+    show(false);
+  }
+};
+document.querySelectorAll('input[name="metodo"]').forEach(function (r) {
+  r.onchange = elegirMetodo;
+});
+
+// Envío del formulario: valida, paga con el método elegido y confirma
+$("coBox").onsubmit = function (e) {
+  e.preventDefault();
+  var datos = leerDatos();
+  var error = validar(datos);
+  if (error) {
+    $("coMsg").textContent = error;
     return;
   }
-  cart = {};
-  pintarCarrito();
-  $("msg").textContent = "Gracias por tu pedido (demostración: no se ha cobrado nada).";
+  var pedido = {
+    cliente: datos,
+    items: cart,
+    subtotal: subtotal(),
+    envio: envio(),
+    total: subtotal() + envio(),
+    metodo: metodoActual(),
+  };
+  $("coPay").disabled = true;
+  $("coMsg").textContent = "Procesando el pago…";
+  PAGOS[pedido.metodo](pedido)
+    .then(function (r) {
+      avisarPedido(pedido, r.ref); // te llega el pedido por email
+      $("coRef").textContent = r.ref;
+      $("coBox").classList.add("done");
+      cart = {};
+      pintarCarrito();
+      show(false);
+    })
+    .catch(function (err) {
+      $("coMsg").textContent = "No se pudo completar el pago: " + err.message;
+    })
+    .then(function () {
+      $("coPay").disabled = false;
+    });
 };
 $("nf").onsubmit = function (e) {
   e.preventDefault();
